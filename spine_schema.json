@@ -1,0 +1,267 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spine-type-system.org/v4/schema",
+  "title": "Spine Type System Domain Schema",
+  "description": "Language-agnostic schema for defining a Spine-conformant domain. Captures root scalars, decorators, products, aggregates, spine chains, dimensional rules, and coalescing projections per the v4 specification.",
+  "type": "object",
+  "required": ["version", "domain", "rootScalars"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": "0.4",
+      "description": "Spine specification version this schema conforms to."
+    },
+    "domain": {
+      "type": "string",
+      "description": "Name of the domain being modeled (e.g., 'physics', 'finance', 'healthcare')."
+    },
+
+    "rootScalars": {
+      "type": "array",
+      "description": "Root Scalars: fixed-width byte interpretations that own arithmetic operators (§3.1).",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "width", "encoding"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Type name (e.g., 'Float32', 'Int64', 'Char8')."
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Width in bytes."
+          },
+          "encoding": {
+            "type": "string",
+            "enum": ["ieee754", "twos_complement", "unsigned", "ascii", "utf8", "utf32", "custom"],
+            "description": "How the bytes are interpreted."
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["add", "sub", "mul", "div", "mod", "neg", "eq", "ord", "bitwise"]
+            },
+            "uniqueItems": true,
+            "description": "Operations this root scalar supports. All decorators on this spine may opt into subsets of these."
+          }
+        }
+      }
+    },
+
+    "spineChains": {
+      "type": "array",
+      "description": "Spine chains: linear refinement sequences from root to decorators (§4.1).",
+      "items": {
+        "type": "object",
+        "required": ["root", "decorators"],
+        "additionalProperties": false,
+        "properties": {
+          "root": {
+            "type": "string",
+            "description": "Name of the root scalar this chain is built on."
+          },
+          "decorators": {
+            "type": "array",
+            "description": "Ordered list of decorators. Each refines its parent (the previous entry, or the root if first).",
+            "items": {
+              "type": "object",
+              "required": ["name"],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Decorator type name (e.g., 'Celsius', 'Meters', 'USD')."
+                },
+                "parent": {
+                  "type": "string",
+                  "description": "Parent in the chain. Defaults to the root if omitted. Use this for branching (e.g., Celsius and Fahrenheit both parented to Temperature)."
+                },
+                "operations": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": ["add", "sub", "mul_scalar", "div_scalar", "eq", "ord", "neg"]
+                  },
+                  "uniqueItems": true,
+                  "description": "Operations this decorator opts into (§5.7). Must be a subset of the root's operations. Omit to support no arithmetic (identifier-only decorator like UserID)."
+                },
+                "constraints": {
+                  "type": "object",
+                  "description": "Optional value constraints.",
+                  "properties": {
+                    "min": { "type": "number" },
+                    "max": { "type": "number" },
+                    "excludedValues": {
+                      "type": "array",
+                      "items": { "type": "number" }
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "description": {
+                  "type": "string",
+                  "description": "Human-readable description of what this decorator represents."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "dimensionalRules": {
+      "type": "array",
+      "description": "Cross-dimensional multiplication declarations (§5.3). Each entry declares that D1 × D2 → D3.",
+      "items": {
+        "type": "object",
+        "required": ["left", "right", "result"],
+        "additionalProperties": false,
+        "properties": {
+          "left": {
+            "type": "string",
+            "description": "Left operand decorator name."
+          },
+          "right": {
+            "type": "string",
+            "description": "Right operand decorator name."
+          },
+          "result": {
+            "type": "string",
+            "description": "Result decorator name. Must be defined in a spine chain."
+          },
+          "operation": {
+            "type": "string",
+            "enum": ["mul", "div"],
+            "default": "mul",
+            "description": "Which operation this rule applies to."
+          },
+          "commutative": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether the rule applies in both directions (D1×D2 and D2×D1)."
+          }
+        }
+      }
+    },
+
+    "products": {
+      "type": "array",
+      "description": "Product types: named records of heterogeneous fields (§3.2).",
+      "items": {
+        "type": "object",
+        "required": ["name", "fields"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Product type name (e.g., 'Person', 'Vec3')."
+          },
+          "fields": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["name", "type"],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Field name."
+                },
+                "type": {
+                  "type": "string",
+                  "description": "Field type. References a rootScalar, decorator, product, or aggregate name defined in this schema."
+                }
+              }
+            }
+          },
+          "defaultCoalesce": {
+            "type": "string",
+            "description": "Field name used as the default scalar projection when this product is coalesced via ~ (§6.4). Must reference a scalar or decorator field."
+          },
+          "views": {
+            "type": "array",
+            "description": "Named coalescing views that project this product to a scalar (§6.4).",
+            "items": {
+              "type": "object",
+              "required": ["name", "field"],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "View name (e.g., 'PersonAsHeight')."
+                },
+                "field": {
+                  "type": "string",
+                  "description": "Field name to project. Must reference a scalar or decorator field on this product."
+                },
+                "resultType": {
+                  "type": "string",
+                  "description": "The scalar type this view produces. Inferred from the field type if omitted."
+                }
+              }
+            }
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    },
+
+    "aggregates": {
+      "type": "array",
+      "description": "Aggregate types: named homogeneous collections (§3.3).",
+      "items": {
+        "type": "object",
+        "required": ["name", "elementType"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Aggregate type name (e.g., 'HeightList', 'Population')."
+          },
+          "elementType": {
+            "type": "string",
+            "description": "Type of each element. References a rootScalar, decorator, or product name."
+          },
+          "reductions": {
+            "type": "array",
+            "description": "Named reduction views that coalesce this aggregate to a scalar (§6.4). Aggregates have no default — reductions must always be explicit.",
+            "items": {
+              "type": "object",
+              "required": ["name", "strategy", "resultType"],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Reduction view name (e.g., 'AverageHeight', 'TotalRevenue')."
+                },
+                "strategy": {
+                  "type": "string",
+                  "enum": ["sum", "average", "min", "max", "count", "first", "last", "custom"],
+                  "description": "Reduction strategy."
+                },
+                "resultType": {
+                  "type": "string",
+                  "description": "The scalar type this reduction produces."
+                },
+                "customExpression": {
+                  "type": "string",
+                  "description": "For 'custom' strategy: a human-readable description or pseudo-expression of the reduction logic."
+                }
+              }
+            }
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

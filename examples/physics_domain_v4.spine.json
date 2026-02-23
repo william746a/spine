@@ -1,0 +1,137 @@
+{
+  "version": "0.4",
+  "domain": "physics",
+
+  "rootScalars": [
+    {
+      "name": "Float64",
+      "width": 8,
+      "encoding": "ieee754",
+      "operations": ["add", "sub", "mul", "div", "neg", "eq", "ord"]
+    },
+    {
+      "name": "Int64",
+      "width": 8,
+      "encoding": "twos_complement",
+      "operations": ["add", "sub", "mul", "div", "mod", "neg", "eq", "ord", "bitwise"]
+    }
+  ],
+
+  "spineChains": [
+    {
+      "root": "Float64",
+      "decorators": [
+        {
+          "name": "Meters",
+          "operations": ["add", "sub", "mul_scalar", "div_scalar", "eq", "ord", "neg"],
+          "constraints": {},
+          "description": "Distance in meters."
+        },
+        {
+          "name": "SquareMeters",
+          "operations": ["add", "sub", "mul_scalar", "div_scalar", "eq", "ord"],
+          "description": "Area in square meters."
+        },
+        {
+          "name": "Seconds",
+          "operations": ["add", "sub", "mul_scalar", "div_scalar", "eq", "ord"],
+          "description": "Duration in seconds."
+        },
+        {
+          "name": "MetersPerSecond",
+          "operations": ["add", "sub", "mul_scalar", "div_scalar", "eq", "ord"],
+          "description": "Velocity."
+        },
+        {
+          "name": "Kilograms",
+          "operations": ["add", "sub", "mul_scalar", "div_scalar", "eq", "ord"],
+          "constraints": { "min": 0 },
+          "description": "Mass in kilograms."
+        },
+        {
+          "name": "Newtons",
+          "operations": ["add", "sub", "mul_scalar", "div_scalar", "eq", "ord", "neg"],
+          "description": "Force in newtons."
+        },
+        {
+          "name": "Joules",
+          "operations": ["add", "sub", "mul_scalar", "div_scalar", "eq", "ord"],
+          "description": "Energy in joules."
+        },
+        {
+          "name": "Temperature",
+          "operations": ["add", "sub", "mul_scalar", "div_scalar", "eq", "ord"],
+          "description": "Abstract temperature."
+        },
+        {
+          "name": "Celsius",
+          "parent": "Temperature",
+          "operations": ["add", "sub", "mul_scalar", "div_scalar", "eq", "ord"],
+          "description": "Temperature in degrees Celsius."
+        },
+        {
+          "name": "Fahrenheit",
+          "parent": "Temperature",
+          "operations": ["add", "sub", "mul_scalar", "div_scalar", "eq", "ord"],
+          "description": "Temperature in degrees Fahrenheit."
+        }
+      ]
+    },
+    {
+      "root": "Int64",
+      "decorators": [
+        {
+          "name": "EntityID",
+          "description": "Opaque identifier. No arithmetic."
+        },
+        {
+          "name": "ParticleID",
+          "parent": "EntityID",
+          "description": "Identifier for a particle in a simulation."
+        }
+      ]
+    }
+  ],
+
+  "dimensionalRules": [
+    { "left": "Meters",          "right": "Meters",          "result": "SquareMeters" },
+    { "left": "Meters",          "right": "Seconds",         "result": "MetersPerSecond", "operation": "div" },
+    { "left": "Kilograms",       "right": "MetersPerSecond", "result": "Newtons" },
+    { "left": "Newtons",         "right": "Meters",          "result": "Joules" },
+    { "left": "SquareMeters",    "right": "Meters",          "result": "SquareMeters", "operation": "div", "commutative": false }
+  ],
+
+  "products": [
+    {
+      "name": "Particle",
+      "fields": [
+        { "name": "id",       "type": "ParticleID" },
+        { "name": "mass",     "type": "Kilograms" },
+        { "name": "position", "type": "Meters" },
+        { "name": "velocity", "type": "MetersPerSecond" }
+      ],
+      "defaultCoalesce": "id",
+      "views": [
+        { "name": "ParticleAsMass",     "field": "mass" },
+        { "name": "ParticleAsPosition", "field": "position" },
+        { "name": "ParticleAsVelocity", "field": "velocity" }
+      ],
+      "description": "A point particle in a 1D simulation."
+    }
+  ],
+
+  "aggregates": [
+    {
+      "name": "ParticleSystem",
+      "elementType": "Particle",
+      "reductions": [
+        { "name": "TotalMass",       "strategy": "sum",     "resultType": "Kilograms" },
+        { "name": "AverageMass",     "strategy": "average", "resultType": "Kilograms" },
+        { "name": "ParticleCount",   "strategy": "count",   "resultType": "Int64" },
+        { "name": "CenterOfMass",    "strategy": "custom",  "resultType": "Meters",
+          "customExpression": "sum(p.position * p.mass for p in system) / sum(p.mass for p in system)" }
+      ],
+      "description": "A collection of particles."
+    }
+  ]
+}

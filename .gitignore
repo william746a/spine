@@ -1,0 +1,17 @@
+# Lean 4 build artifacts
+.lake/build/
+*.olean
+*.ilean
+*.c
+*.o
+
+# Lake package cache
+.lake/config/
+
+# Generated files
+generated/
+
+# Editor
+.vscode/
+*.swp
+*~
