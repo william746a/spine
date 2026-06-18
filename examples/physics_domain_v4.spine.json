@@ -30,6 +30,7 @@
         {
           "name": "SquareMeters",
           "operations": ["add", "sub", "mul_scalar", "div_scalar", "eq", "ord"],
+          "derivedFrom": { "left": "Meters", "op": "mul", "right": "Meters" },
           "description": "Area in square meters."
         },
         {
@@ -40,6 +41,7 @@
         {
           "name": "MetersPerSecond",
           "operations": ["add", "sub", "mul_scalar", "div_scalar", "eq", "ord"],
+          "derivedFrom": { "left": "Meters", "op": "div", "right": "Seconds" },
           "description": "Velocity."
         },
         {
@@ -51,11 +53,13 @@
         {
           "name": "Newtons",
           "operations": ["add", "sub", "mul_scalar", "div_scalar", "eq", "ord", "neg"],
+          "derivedFrom": { "left": "Kilograms", "op": "mul", "right": "MetersPerSecond" },
           "description": "Force in newtons."
         },
         {
           "name": "Joules",
           "operations": ["add", "sub", "mul_scalar", "div_scalar", "eq", "ord"],
+          "derivedFrom": { "left": "Newtons", "op": "mul", "right": "Meters" },
           "description": "Energy in joules."
         },
         {

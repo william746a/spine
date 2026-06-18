@@ -90,6 +90,28 @@ function isScalarType(typeName) {
 }
 
 const decIdx = buildDecoratorIndex();
+
+// ---------------------------------------------------------------------------
+// Validate derivedFrom consistency with dimensionalRules (§5.8)
+// ---------------------------------------------------------------------------
+
+for (const chain of schema.spineChains ?? []) {
+  for (const dec of chain.decorators ?? []) {
+    if (dec.derivedFrom) {
+      const { left, op, right } = dec.derivedFrom;
+      const match = (schema.dimensionalRules ?? []).find(r =>
+        r.result === dec.name &&
+        (r.operation ?? 'mul') === op &&
+        ((r.left === left && r.right === right) ||
+         (r.commutative !== false && r.left === right && r.right === left))
+      );
+      if (!match) {
+        console.error(`Warning: ${dec.name} declares derivedFrom ${left} ${op} ${right} but no matching dimensionalRule exists.`);
+      }
+    }
+  }
+}
+
 const lines = [];
 function emit(s = "") {
   lines.push(s);
@@ -157,7 +179,10 @@ for (const chain of schema.spineChains ?? []) {
   for (const dec of chain.decorators ?? []) {
     const parent = dec.parent ?? root;
 
-    emit(`/-- Decorator: ${dec.name}${dec.description ? " — " + dec.description : ""} -/`);
+    const origin = dec.derivedFrom
+      ? ` [${dec.derivedFrom.left} ${dec.derivedFrom.op === 'mul' ? '×' : '÷'} ${dec.derivedFrom.right}]`
+      : '';
+    emit(`/-- Decorator: ${dec.name}${origin}${dec.description ? " — " + dec.description : ""} -/`);
     emit(`structure ${dec.name} where`);
     emit(`  val : ${native}`);
     emit(`deriving Repr, BEq`);

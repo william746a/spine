@@ -215,6 +215,28 @@ Some decorators should not support certain operations at all:
 
 A decorator **opts in** to dimensional operations. By default, a decorator supports no arithmetic — only its Root does. This is the reverse of most languages, where all numbers support all operations. In Spine, semantics must be explicitly granted.
 
+### 5.8. Base and Derived Dimensions
+
+Decorators that participate in dimensional arithmetic fall into two categories:
+
+**Base dimensions** are not derived from other dimensions. They represent fundamental measurable quantities in the domain: `Meters`, `Seconds`, `Kilograms`. A base dimension decorator has no dimensional origin — it is defined directly as a semantic refinement of its Root Scalar.
+
+**Derived dimensions** exist because of cross-dimensional operations on other decorators. `SquareMeters` exists because `Meters × Meters` needs a result type. `MetersPerSecond` exists because `Meters ÷ Seconds` needs a result type. `Newtons` exists because `Kilograms × MetersPerSecond` needs a result type.
+
+A derived decorator SHOULD self-document its dimensional origin: which two operands and which operation produce it. This is **identity metadata** — it answers "what is this type, semantically?" rather than "what operations are valid?" (which is the role of §5.3's dimensional rules).
+
+$$\text{SquareMeters} \equiv \text{Meters} \times \text{Meters}$$
+$$\text{MetersPerSecond} \equiv \text{Meters} \div \text{Seconds}$$
+$$\text{Newtons} \equiv \text{Kilograms} \times \text{MetersPerSecond}$$
+$$\text{Joules} \equiv \text{Newtons} \times \text{Meters}$$
+
+**The distinction matters for tooling.** A code generator, documentation tool, or schema validator can inspect a decorator and immediately know:
+- Whether it is a base or derived dimension (presence or absence of derivation metadata)
+- What its dimensional origin is (without scanning the separate dimensional rules)
+- Whether the dimensional rules are consistent with the declared origin
+
+**Relationship to dimensional rules.** The derivation metadata documents the type's identity. The dimensional rules (§5.3) declare what operations are valid at runtime. These are complementary: derivation says "SquareMeters IS Meters times Meters"; dimensional rules say "the operation Meters × Meters is permitted and yields SquareMeters." A schema validator SHOULD check that every derivation declaration has a corresponding entry in the dimensional rules.
+
 ---
 
 ## 6. Context Rules
@@ -319,6 +341,7 @@ Spine's contribution is **combining** all of these into one coherent discipline 
 | Additive closure | `D + D → D` (dimension preserved) |
 | Scalar scaling | `D × Root → D` (dimension preserved) |
 | Cross-dimensional products | `D₁ × D₂ → D₃` (must be declared) |
+| Base vs. derived dimensions | A derived decorator self-documents its dimensional origin (§5.8) |
 | Opt-in arithmetic | Decorators support no operations by default |
 | Three contexts | Scalar, Product, Aggregate — each with distinct valid operations |
 | No silent semantic loss | Every loss of type information is either automatic-and-defined or explicit |

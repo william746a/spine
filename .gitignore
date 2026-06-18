@@ -15,3 +15,5 @@ generated/
 .vscode/
 *.swp
 *~
+
+.claude/

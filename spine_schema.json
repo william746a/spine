@@ -102,6 +102,27 @@
                   },
                   "additionalProperties": false
                 },
+                "derivedFrom": {
+                  "type": "object",
+                  "description": "Documents this decorator's dimensional origin — how it is derived from other decorators via cross-dimensional operations (§5.8). Identity metadata; authoritative operation rules remain in dimensionalRules.",
+                  "required": ["left", "op", "right"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "left": {
+                      "type": "string",
+                      "description": "Left operand decorator name."
+                    },
+                    "op": {
+                      "type": "string",
+                      "enum": ["mul", "div"],
+                      "description": "The operation that produces this type."
+                    },
+                    "right": {
+                      "type": "string",
+                      "description": "Right operand decorator name."
+                    }
+                  }
+                },
                 "description": {
                   "type": "string",
                   "description": "Human-readable description of what this decorator represents."
